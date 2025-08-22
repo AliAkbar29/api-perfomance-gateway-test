@@ -1,0 +1,50 @@
+services:
+  backend:
+    build:
+      context: ../backend
+    container_name: backend
+    ports:
+      - "9001:9000"
+
+  envoy:
+    image: envoyproxy/envoy:v1.30-latest
+    container_name: envoy_vastar
+    volumes:
+      - ../envoy/envoy.yaml:/etc/envoy/envoy.yaml
+    ports:
+      - "8082:8080"
+      - "9901:9901"
+    depends_on:
+      - backend
+
+  graphite:
+    image: graphiteapp/graphite-statsd:latest
+    container_name: graphite_vastar
+    ports:
+      - "8081:80"
+      - "2003-2004:2003-2004"
+      - "2023-2024:2023-2024"
+      - "8125:8125/udp"
+      - "8126:8126"
+    environment:
+      - GRAPHITE_TIME_ZONE=UTC
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana_vastar
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-storage:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_PROVISIONING_PATH=/etc/grafana/provisioning
+      - GF_INSTALL_PLUGINS=
+    depends_on:
+      - graphite
+
+volumes:
+  grafana-storage:
